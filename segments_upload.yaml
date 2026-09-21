@@ -1,0 +1,137 @@
+segments_ai:
+  organization: "UniversityofEdinburgh"
+  task_type: "multisensor-sequence"
+  format_version: "0.2"
+  enable_3d_cuboid_rotation: true
+  dataset_description: >-
+    FAST_LIO and association-processed multisensor raw data without BEV,
+    tracking, or labels.
+
+rosbag:
+  bag_glob: "*_fastlio_associated"
+  association_topic: "/multi_lidar_cam_association/groups"
+  tf_topics:
+    - "/tf"
+    - "/tf_static"
+  world_frame: "map"
+  body_frame: "body"
+
+sensors:
+  lidars:
+    - name: "lidar_top"
+      topic: "/sensor/lidar/top/points"
+    - name: "lidar_front"
+      topic: "/sensor/lidar/front/points"
+    - name: "lidar_left"
+      topic: "/sensor/lidar/left/points"
+    - name: "lidar_right"
+      topic: "/sensor/lidar/right/points"
+
+  cameras:
+    - name: "camera_fsp_l"
+      topic: "/sensor/camera/fsp_l/image_rect_color/compressed"
+      camera_info_topic: "/sensor/camera/fsp_l/camera_info"
+      row: 0
+      col: 1
+    - name: "camera_fsp_r"
+      topic: "/sensor/camera/fsp_r/image_rect_color/compressed"
+      camera_info_topic: "/sensor/camera/fsp_r/camera_info"
+      row: 0
+      col: 2
+    - name: "camera_rsp_l"
+      topic: "/sensor/camera/rsp_l/image_rect_color/compressed"
+      camera_info_topic: "/sensor/camera/rsp_l/camera_info"
+      row: 1
+      col: 1
+    - name: "camera_rsp_r"
+      topic: "/sensor/camera/rsp_r/image_rect_color/compressed"
+      camera_info_topic: "/sensor/camera/rsp_r/camera_info"
+      row: 1
+      col: 2
+    - name: "camera_lspf_r"
+      topic: "/sensor/camera/lspf_r/image_rect_color/compressed"
+      camera_info_topic: "/sensor/camera/lspf_r/camera_info"
+      row: 0
+      col: 0
+    - name: "camera_lspr_l"
+      topic: "/sensor/camera/lspr_l/image_rect_color/compressed"
+      camera_info_topic: "/sensor/camera/lspr_l/camera_info"
+      row: 1
+      col: 0
+    - name: "camera_rspf_l"
+      topic: "/sensor/camera/rspf_l/image_rect_color/compressed"
+      camera_info_topic: "/sensor/camera/rspf_l/camera_info"
+      row: 0
+      col: 3
+    - name: "camera_rspr_r"
+      topic: "/sensor/camera/rspr_r/image_rect_color/compressed"
+      camera_info_topic: "/sensor/camera/rspr_r/camera_info"
+      row: 1
+      col: 3
+
+taxonomy:
+  categories:
+    - id: 1
+      name: "car"
+      color: [255, 158, 0]
+      has_instances: true
+    - id: 2
+      name: "truck"
+      color: [255, 99, 71]
+      has_instances: true
+    - id: 3
+      name: "construction_vehicle"
+      color: [233, 150, 70]
+      has_instances: true
+    - id: 4
+      name: "bus"
+      color: [255, 69, 0]
+      has_instances: true
+    - id: 5
+      name: "trailer"
+      color: [255, 140, 0]
+      has_instances: true
+    - id: 6
+      name: "barrier"
+      color: [255, 201, 14]
+      has_instances: true
+    - id: 7
+      name: "motorcycle"
+      color: [255, 61, 99]
+      has_instances: true
+    - id: 8
+      name: "bicycle"
+      color: [220, 20, 60]
+      has_instances: true
+    - id: 9
+      name: "pedestrian"
+      color: [0, 0, 230]
+      has_instances: true
+    - id: 10
+      name: "traffic_cone"
+      color: [117, 22, 63]
+      has_instances: true
+
+  class_map:
+    car: 1
+    truck: 2
+    construction_vehicle: 3
+    bus: 4
+    trailer: 5
+    barrier: 6
+    motorcycle: 7
+    bicycle: 8
+    pedestrian: 9
+    traffic_cone: 10
+
+upload:
+  deskew_lidar: true
+  max_pose_extrapolation_ms: 110.0
+  max_startup_pose_hold_ms: 150.0
+  include_bounds: true
+  upload_tf_sidecar: true
+  max_tf_delta_ms: 250.0
+  upload_workers: 8
+  asset_requests_per_second: 12.0
+  retries: 8
+  keep_staging: false

@@ -1,0 +1,3 @@
+# One absolute input MCAP per line, processed in this order.
+# /mnt/data/input/bag_0.mcap
+# /mnt/data/input/bag_1.mcap
