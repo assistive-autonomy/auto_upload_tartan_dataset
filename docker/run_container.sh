@@ -35,10 +35,12 @@ readonly HOST_API_KEY_FILE="${AUTO_UPLOAD_HOST_API_KEY_FILE:-}"
 readonly REQUESTED_DATASET="${AUTO_UPLOAD_DATASET:-}"
 readonly REQUESTED_OUTPUT_ROOT="${AUTO_UPLOAD_OUTPUT_ROOT:-}"
 readonly FAST_LIO_IMAGE="${AUTO_UPLOAD_FAST_LIO_IMAGE:-run-all-fast-lio:local}"
-readonly SEGMENTS_IMAGE="${AUTO_UPLOAD_SEGMENTS_IMAGE:-run-all-segments-uploader:local}"
+readonly SEGMENTS_IMAGE="${AUTO_UPLOAD_SEGMENTS_IMAGE:-run-all-segments-uploader:camera-sync-v1}"
 readonly FAST_LIO_CONFIG=/opt/fast_lio_ws/src/FAST_LIO/config/top_autoware_front_imu.yaml
 readonly EXPECTED_FAST_CONFIG_SHA=5a8c4421bfda9512ba981e41db75a841a6723566f9a399f10ef346c4e15ace36
-readonly EXPECTED_WRAPPER_SHA=02db009833c211db6a0021c800a633ba72670a62747151ac50f8fd0315e93919
+readonly EXPECTED_WRAPPER_SHA=dafa8722cfd5d45fa9c3d0a62a0fcf750a4b78a43da62c7ede65cb2bdd7c87c6
+readonly EXPECTED_CAMERA_MOTION_SHA=8eceb2725efbea0759cef6c89983965b8ffadd5df0ce58a0a1fbc74aca3b8468
+readonly EXPECTED_REPAIR_SHA=a1a7315cdea9da37d702611a947c054f0df2a914ac33d13b734da9f2827abf6c
 readonly EXPECTED_ASSOCIATION_CONFIG_SHA=36a38b89deb7a7d4c080bd4f85c87bca8a535f7ff41880a2223df85f4ba0f762
 readonly RUN_INSTANCE="${HOSTNAME:-auto-upload}-$$"
 
@@ -97,8 +99,10 @@ docker run --rm --pull never --network none --entrypoint /bin/bash \
 set -Eeuo pipefail
 wrapper=$(sha256sum /opt/segment_ai_wrapper/upload_segments_multisensor.py | cut -d" " -f1)
 association=$(sha256sum /opt/segments_ws/install/multi_lidar_cam_association/share/multi_lidar_cam_association/config/association_config.yaml | cut -d" " -f1)
-[[ "$wrapper" == "$1" && "$association" == "$2" ]]
-' bash "${EXPECTED_WRAPPER_SHA}" "${EXPECTED_ASSOCIATION_CONFIG_SHA}" || \
+motion=$(sha256sum /opt/segment_ai_wrapper/camera_motion.py | cut -d" " -f1)
+repair=$(sha256sum /opt/segment_ai_wrapper/repair_camera_geometry.py | cut -d" " -f1)
+[[ "$wrapper" == "$1" && "$association" == "$2" && "$motion" == "$3" && "$repair" == "$4" ]]
+' bash "${EXPECTED_WRAPPER_SHA}" "${EXPECTED_ASSOCIATION_CONFIG_SHA}" "${EXPECTED_CAMERA_MOTION_SHA}" "${EXPECTED_REPAIR_SHA}" || \
   fail "association/uploader image snapshot is incompatible"
 
 CALLER_UID="${AUTO_UPLOAD_CALLER_UID:-$(id -u)}"

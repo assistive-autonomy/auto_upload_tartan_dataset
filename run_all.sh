@@ -54,7 +54,7 @@ readonly RAW_ADAPTER="${SCRIPT_DIR}/raw_multisensor_upload.py"
 readonly RAW_GUARD="${SCRIPT_DIR}/raw_dataset_guard.py"
 readonly ORCHESTRATOR_IMAGE="${AUTO_UPLOAD_ORCHESTRATOR_IMAGE:-run-all-orchestrator:local}"
 readonly FAST_LIO_IMAGE="${AUTO_UPLOAD_FAST_LIO_IMAGE:-run-all-fast-lio:local}"
-readonly SEGMENTS_IMAGE="${AUTO_UPLOAD_SEGMENTS_IMAGE:-run-all-segments-uploader:local}"
+readonly SEGMENTS_IMAGE="${AUTO_UPLOAD_SEGMENTS_IMAGE:-run-all-segments-uploader:camera-sync-v1}"
 
 for file in "${BAGS_LIST}" "${SEGMENTS_CONFIG}" "${CONTAINER_SCRIPT}" \
   "${WORKFLOW_HELPER}" "${RAW_ADAPTER}" "${RAW_GUARD}"; do

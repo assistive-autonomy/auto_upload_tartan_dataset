@@ -5,7 +5,7 @@ The pinned segment_ai_wrapper exporter is reused for LiDAR deskewing, camera
 selection/calibration, ego poses, TF preservation, asset upload, and dataset
 validation.  Its tracked-only export contract is satisfied with in-memory
 DELETEALL MarkerArray records; those records are never written to the bag or
-uploaded, and this program never calls the Segments.ai label API.
+uploaded, and this program never creates or modifies a Segments.ai label.
 """
 
 from __future__ import annotations
@@ -383,6 +383,33 @@ def parser() -> argparse.ArgumentParser:
     return result
 
 
+def repair_legacy_geometry(upstream, client, settings, existing, mcap):
+    """Migrate only this selected legacy sample; retain assets and raw status."""
+    existing = client.get_sample(existing.uuid)
+    metadata = upstream.plain(existing.metadata) or {}
+    if metadata.get("camera_geometry") != "ros_rectified_camera_info_tf_v1":
+        return existing
+    upstream.validate_remote_source(existing, mcap)
+    snapshot = upstream.plain(existing)
+    if (snapshot.get("dataset_full_name") != settings.dataset_id
+            or snapshot.get("name") != mcap.parent.name
+            or metadata.get("upload_profile") != RAW_UPLOAD_PROFILE
+            or metadata.get("data_status") != "raw_data"
+            or metadata.get("contains_labels") is not False):
+        raise RuntimeError("legacy geometry repair requires the exact selected raw sample")
+    from repair_camera_geometry import prepare, apply_candidate, read_ground_truth
+    if read_ground_truth(client, existing.uuid) is not None:
+        raise RuntimeError("existing sample has a label; automatic raw repair is refused")
+    repair_root = settings.state_dir / "camera_geometry_repairs"
+    repair_root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if repair_root.is_symlink():
+        raise RuntimeError("camera repair backup directory must not be a symbolic link")
+    backup = Path(tempfile.mkdtemp(prefix=f"{existing.uuid}.", dir=repair_root))
+    print(f"Updating camera geometry in place for {existing.name}; rollback backup: {backup}", flush=True)
+    prepare(snapshot, backup)
+    return apply_candidate(client, str(existing.uuid), settings.dataset_id, backup)
+
+
 def main() -> int:
     args = parser().parse_args()
     wrapper_root = args.wrapper_root.resolve(strict=True)
@@ -445,6 +472,7 @@ def main() -> int:
         client, settings.dataset_id, sample_name
     )
     if existing is not None:
+        existing = repair_legacy_geometry(upstream, client, settings, existing, mcap)
         verify_raw_sample(upstream, client, settings, existing, mcap)
         manifest.save_sample(str(existing.uuid))
         print(f"Verified existing raw_data sample; skipping upload: {sample_name}")

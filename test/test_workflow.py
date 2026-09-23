@@ -4,7 +4,9 @@ import ast
 import importlib.util
 import json
 import tempfile
+import sys
 import unittest
+from unittest.mock import Mock, patch
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -189,6 +191,61 @@ class DatasetGuardTests(unittest.TestCase):
         self.assertNotIn("docker pull", combined)
         self.assertNotIn("--rebuild", combined)
         self.assertFalse((ROOT / ".gitmodules").exists())
+
+
+class CameraMigrationTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.mcap = self.root / "bag_fastlio_associated" / "bag_0.mcap"
+        self.settings = SimpleNamespace(state_dir=self.root / "state", dataset_id="owner/raw_data")
+        self.metadata = {"camera_geometry": "ros_rectified_camera_info_tf_v1",
+                         "upload_profile": RAW.RAW_UPLOAD_PROFILE,
+                         "data_status": "raw_data", "contains_labels": False}
+        self.snapshot = {"name": self.mcap.parent.name, "dataset_full_name": self.settings.dataset_id,
+                         "metadata": self.metadata}
+        self.existing = SimpleNamespace(uuid="exact-uuid", name=self.mcap.parent.name, metadata=self.metadata)
+        self.client = SimpleNamespace(get_sample=Mock(return_value=self.existing))
+        self.upstream = SimpleNamespace(validate_remote_source=Mock(),
+            plain=lambda value: self.snapshot if value is self.existing else value)
+        self.repair = SimpleNamespace(prepare=Mock(), apply_candidate=Mock(return_value="repaired"),
+                                      read_ground_truth=Mock(return_value=None))
+
+    def run_repair(self):
+        with patch.dict(sys.modules, {"repair_camera_geometry": self.repair}):
+            return RAW.repair_legacy_geometry(self.upstream, self.client, self.settings, self.existing, self.mcap)
+
+    def test_legacy_migrates_only_exact_sample_and_saves_private_backup(self):
+        self.assertEqual(self.run_repair(), "repaired")
+        self.upstream.validate_remote_source.assert_called_once_with(self.existing, self.mcap)
+        self.repair.prepare.assert_called_once()
+        backup = self.repair.prepare.call_args.args[1]
+        self.assertEqual(backup.stat().st_mode & 0o777, 0o700)
+        self.repair.apply_candidate.assert_called_once_with(self.client, "exact-uuid", "owner/raw_data", backup)
+
+    def test_corrected_sample_never_repaired_again(self):
+        self.metadata["camera_geometry"] = "ros_rectified_camera_info_tf_scan_phase_v2"
+        self.assertIs(self.run_repair(), self.existing)
+        self.repair.prepare.assert_not_called()
+
+    def test_wrong_dataset_and_labeled_sample_are_refused(self):
+        self.snapshot["dataset_full_name"] = "other/dataset"
+        with self.assertRaisesRegex(RuntimeError, "exact selected"):
+            self.run_repair()
+        self.snapshot["dataset_full_name"] = self.settings.dataset_id
+        self.repair.read_ground_truth.return_value = {"human_label": True}
+        with self.assertRaisesRegex(RuntimeError, "has a label"):
+            self.run_repair()
+        self.repair.prepare.assert_not_called()
+
+    def test_all_launchers_require_corrected_image_and_pin_motion_and_repair(self):
+        for file in ("run_all.sh", "setup.sh", "docker/run_container.sh"):
+            text = (ROOT / file).read_text()
+            self.assertIn("AUTO_UPLOAD_SEGMENTS_IMAGE:-run-all-segments-uploader:camera-sync-v1", text)
+            if file != "run_all.sh":
+                self.assertIn("EXPECTED_CAMERA_MOTION_SHA=", text)
+                self.assertIn("EXPECTED_REPAIR_SHA=", text)
 
 
 if __name__ == "__main__":

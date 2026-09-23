@@ -9,7 +9,7 @@ shared VM images:
 
 - `run-all-orchestrator:local`
 - `run-all-fast-lio:local`
-- `run-all-segments-uploader:local`
+- `run-all-segments-uploader:camera-sync-v1`
 
 There are no submodules or workspace-source dependencies.
 
@@ -64,6 +64,13 @@ Each input produces:
 The associated bag becomes one unlabeled Segments.ai sample with the same
 `*_fastlio_associated` name. Logs and `summary.tsv` are stored below
 `<output>/run_all_logs/<run-id>/`.
+
+To retry the same bags, use the same dataset and output directory. Completed
+SLAM/association bags are reused after validation. Older selected raw samples
+receive the camera-motion correction in place, preserving their UUIDs, images,
+point clouds and unlabeled status. Private rollback snapshots are kept below
+`<output>/.auto_upload_state/`. Corrected samples are verified and skipped;
+unrelated samples are never repaired or deleted. No rebuild is needed.
 
 Optional local preflight without processing or uploading:
 
