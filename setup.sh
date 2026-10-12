@@ -37,11 +37,12 @@ readonly CURRENT_UID
 readonly KEY_FILE="${USER_HOME}/segments_ai_api_key"
 readonly ORCHESTRATOR_IMAGE="${AUTO_UPLOAD_ORCHESTRATOR_IMAGE:-run-all-orchestrator:local}"
 readonly FAST_LIO_IMAGE="${AUTO_UPLOAD_FAST_LIO_IMAGE:-run-all-fast-lio:local}"
-readonly SEGMENTS_IMAGE="${AUTO_UPLOAD_SEGMENTS_IMAGE:-run-all-segments-uploader:camera-sync-v1}"
+readonly SEGMENTS_IMAGE="${AUTO_UPLOAD_SEGMENTS_IMAGE:-run-all-segments-uploader:motion-guard-v1}"
 readonly EXPECTED_FAST_CONFIG_SHA=5a8c4421bfda9512ba981e41db75a841a6723566f9a399f10ef346c4e15ace36
-readonly EXPECTED_WRAPPER_SHA=dafa8722cfd5d45fa9c3d0a62a0fcf750a4b78a43da62c7ede65cb2bdd7c87c6
+readonly EXPECTED_WRAPPER_SHA=60628458bf096d54099a7fbedca325736ddf9f60f175bbaa5699853f8055d104
 readonly EXPECTED_CAMERA_MOTION_SHA=8eceb2725efbea0759cef6c89983965b8ffadd5df0ce58a0a1fbc74aca3b8468
 readonly EXPECTED_REPAIR_SHA=a1a7315cdea9da37d702611a947c054f0df2a914ac33d13b734da9f2827abf6c
+readonly EXPECTED_TRAJECTORY_QUALITY_SHA=d771e1a52b56621d03718491341afb9ee3eaabb455889bd6eff1983ff2324668
 readonly EXPECTED_ASSOCIATION_CONFIG_SHA=36a38b89deb7a7d4c080bd4f85c87bca8a535f7ff41880a2223df85f4ba0f762
 
 [[ -n "${USER_HOME}" && "${USER_HOME}" == /* && -d "${USER_HOME}" ]] || \
@@ -79,14 +80,15 @@ wrapper_sha=$(sha256sum /opt/segment_ai_wrapper/upload_segments_multisensor.py |
 association_sha=$(sha256sum /opt/segments_ws/install/multi_lidar_cam_association/share/multi_lidar_cam_association/config/association_config.yaml | cut -d" " -f1)
 motion_sha=$(sha256sum /opt/segment_ai_wrapper/camera_motion.py | cut -d" " -f1)
 repair_sha=$(sha256sum /opt/segment_ai_wrapper/repair_camera_geometry.py | cut -d" " -f1)
-[[ "$wrapper_sha" == "$1" && "$association_sha" == "$2" && "$motion_sha" == "$3" && "$repair_sha" == "$4" ]]
+quality_sha=$(sha256sum /opt/segment_ai_wrapper/trajectory_quality.py | cut -d" " -f1)
+[[ "$wrapper_sha" == "$1" && "$association_sha" == "$2" && "$motion_sha" == "$3" && "$repair_sha" == "$4" && "$quality_sha" == "$5" ]]
 set +u
 source /opt/ros/jazzy/setup.bash
 source /opt/segments_ws/install/setup.bash
 set -u
 ros2 pkg executables multi_lidar_cam_association | grep -q "associate_bag"
 /opt/segments-venv/bin/python -c "import segments, yaml, numpy, pydantic"
-' bash "${EXPECTED_WRAPPER_SHA}" "${EXPECTED_ASSOCIATION_CONFIG_SHA}" "${EXPECTED_CAMERA_MOTION_SHA}" "${EXPECTED_REPAIR_SHA}" || \
+' bash "${EXPECTED_WRAPPER_SHA}" "${EXPECTED_ASSOCIATION_CONFIG_SHA}" "${EXPECTED_CAMERA_MOTION_SHA}" "${EXPECTED_REPAIR_SHA}" "${EXPECTED_TRAJECTORY_QUALITY_SHA}" || \
   fail "Segments image lacks the required association/raw-upload snapshot"
 
 docker run --rm --pull never --network none --entrypoint /bin/sh \

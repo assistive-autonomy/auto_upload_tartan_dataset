@@ -242,7 +242,7 @@ class CameraMigrationTests(unittest.TestCase):
     def test_all_launchers_require_corrected_image_and_pin_motion_and_repair(self):
         for file in ("run_all.sh", "setup.sh", "docker/run_container.sh"):
             text = (ROOT / file).read_text()
-            self.assertIn("AUTO_UPLOAD_SEGMENTS_IMAGE:-run-all-segments-uploader:camera-sync-v1", text)
+            self.assertIn("AUTO_UPLOAD_SEGMENTS_IMAGE:-run-all-segments-uploader:motion-guard-v1", text)
             if file != "run_all.sh":
                 self.assertIn("EXPECTED_CAMERA_MOTION_SHA=", text)
                 self.assertIn("EXPECTED_REPAIR_SHA=", text)

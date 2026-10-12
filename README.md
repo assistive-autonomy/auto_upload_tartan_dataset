@@ -9,7 +9,7 @@ shared VM images:
 
 - `run-all-orchestrator:local`
 - `run-all-fast-lio:local`
-- `run-all-segments-uploader:camera-sync-v1`
+- `run-all-segments-uploader:motion-guard-v1`
 
 There are no submodules or workspace-source dependencies.
 
@@ -71,6 +71,12 @@ receive the camera-motion correction in place, preserving their UUIDs, images,
 point clouds and unlabeled status. Private rollback snapshots are kept below
 `<output>/.auto_upload_state/`. Corrected samples are verified and skipped;
 unrelated samples are never repaired or deleted. No rebuild is needed.
+
+The shared FAST_LIO image supports moving-start initialization; the uploader
+checks its trajectory against recorded IMU motion. To replace results from
+the old moving-start SLAM, choose a **new output directory and dataset**:
+camera-only repair cannot fix an incorrect SLAM trajectory. Existing remote
+data is not deleted.
 
 Optional local preflight without processing or uploading:
 
