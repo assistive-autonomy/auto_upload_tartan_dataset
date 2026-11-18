@@ -239,13 +239,26 @@ class CameraMigrationTests(unittest.TestCase):
             self.run_repair()
         self.repair.prepare.assert_not_called()
 
-    def test_all_launchers_require_corrected_image_and_pin_motion_and_repair(self):
+    def test_all_launchers_use_canonical_images_and_pin_guarded_snapshot(self):
         for file in ("run_all.sh", "setup.sh", "docker/run_container.sh"):
             text = (ROOT / file).read_text()
-            self.assertIn("AUTO_UPLOAD_SEGMENTS_IMAGE:-run-all-segments-uploader:motion-guard-v1", text)
+            self.assertIn('readonly SEGMENTS_IMAGE="${AUTO_UPLOAD_SEGMENTS_IMAGE:-run-all-segments-uploader:local}"', text)
+            self.assertIn('readonly FAST_LIO_IMAGE="${AUTO_UPLOAD_FAST_LIO_IMAGE:-run-all-fast-lio:local}"', text)
+            if file != "docker/run_container.sh":
+                self.assertIn('readonly ORCHESTRATOR_IMAGE="${AUTO_UPLOAD_ORCHESTRATOR_IMAGE:-run-all-orchestrator:local}"', text)
             if file != "run_all.sh":
+                self.assertIn("EXPECTED_WRAPPER_SHA=60628458bf096d54099a7fbedca325736ddf9f60f175bbaa5699853f8055d104", text)
                 self.assertIn("EXPECTED_CAMERA_MOTION_SHA=", text)
                 self.assertIn("EXPECTED_REPAIR_SHA=", text)
+                self.assertIn("EXPECTED_TRAJECTORY_QUALITY_SHA=d771e1a52b56621d03718491341afb9ee3eaabb455889bd6eff1983ff2324668", text)
+                self.assertIn("sha256sum /opt/segment_ai_wrapper/trajectory_quality.py", text)
+                self.assertRegex(text, r'"\$(?:quality_sha|quality)" == "\$5"')
+                self.assertIn('"${EXPECTED_TRAJECTORY_QUALITY_SHA}" ||', text)
+
+    def test_readme_documents_canonical_shared_images(self):
+        text = (ROOT / "README.md").read_text()
+        for image in ("run-all-orchestrator", "run-all-fast-lio", "run-all-segments-uploader"):
+            self.assertIn(f"- `{image}:local`", text)
 
 
 if __name__ == "__main__":

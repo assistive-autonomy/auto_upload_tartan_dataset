@@ -37,7 +37,7 @@ readonly CURRENT_UID
 readonly KEY_FILE="${USER_HOME}/segments_ai_api_key"
 readonly ORCHESTRATOR_IMAGE="${AUTO_UPLOAD_ORCHESTRATOR_IMAGE:-run-all-orchestrator:local}"
 readonly FAST_LIO_IMAGE="${AUTO_UPLOAD_FAST_LIO_IMAGE:-run-all-fast-lio:local}"
-readonly SEGMENTS_IMAGE="${AUTO_UPLOAD_SEGMENTS_IMAGE:-run-all-segments-uploader:motion-guard-v1}"
+readonly SEGMENTS_IMAGE="${AUTO_UPLOAD_SEGMENTS_IMAGE:-run-all-segments-uploader:local}"
 readonly EXPECTED_FAST_CONFIG_SHA=5a8c4421bfda9512ba981e41db75a841a6723566f9a399f10ef346c4e15ace36
 readonly EXPECTED_WRAPPER_SHA=60628458bf096d54099a7fbedca325736ddf9f60f175bbaa5699853f8055d104
 readonly EXPECTED_CAMERA_MOTION_SHA=8eceb2725efbea0759cef6c89983965b8ffadd5df0ce58a0a1fbc74aca3b8468

@@ -9,7 +9,7 @@ shared VM images:
 
 - `run-all-orchestrator:local`
 - `run-all-fast-lio:local`
-- `run-all-segments-uploader:motion-guard-v1`
+- `run-all-segments-uploader:local`
 
 There are no submodules or workspace-source dependencies.
 
